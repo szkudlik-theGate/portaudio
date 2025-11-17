@@ -39,6 +39,7 @@ ENDIF()
 
 SET(PA_PKGCONFIG_VERSION 19)
 
+SET(PA_USE_ASIO 1)
 # Most of the code from this point onwards is related to populating the
 # following variables:
 #   PA_PUBLIC_INCLUDES - This contains the list of public PortAudio header
@@ -139,13 +140,22 @@ IF(WIN32)
 
   SET(PA_LIBRARY_DEPENDENCIES ${PA_LIBRARY_DEPENDENCIES} winmm)
 
-  # Try to find ASIO SDK (assumes that portaudio and asiosdk folders are side-by-side, see
-  # http://www.portaudio.com/trac/wiki/TutorialDir/Compile/WindowsASIOMSVC)
-  FIND_PACKAGE(ASIOSDK)
+  # Prefer bundled ASIOSDK inside the tree, fall back to find_package()
+  set(ASIOSDK_LOCAL_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/hostapi/asio/ASIOSDK")
+  if(EXISTS "${ASIOSDK_LOCAL_DIR}")
+    message(STATUS "Using bundled ASIOSDK at ${ASIOSDK_LOCAL_DIR}")
+    set(ASIOSDK_FOUND TRUE)
+    set(ASIOSDK_ROOT_DIR "${ASIOSDK_LOCAL_DIR}")
+  else()
+    message(STATUS "trying to find ASIO SDK...")
+    FIND_PACKAGE(ASIOSDK)
+  endif()
   IF(ASIOSDK_FOUND)
     OPTION(PA_USE_ASIO "Enable support for ASIO" ON)
+    message(STATUS "ASIOSDK found, ASIO support enabled")
   ELSE()
     OPTION(PA_USE_ASIO "Enable support for ASIO" OFF)
+    message(STATUS "ASIOSDK not found, ASIO support disabled")
   ENDIF()
   IF(PA_USE_ASIO)
     SET(PA_PRIVATE_INCLUDE_PATHS ${PA_PRIVATE_INCLUDE_PATHS} ${ASIOSDK_ROOT_DIR}/common)
